@@ -252,18 +252,19 @@ public class MonitorAgentBootstrapThread extends Thread {
     }
   }
 
-  private void prepareTmpFileDir() {
-    try {
-      if (!tmpDirPath.exists()) {
-        tmpDirPath.setReadable(true, false);
-        tmpDirPath.setWritable(true, false);
-        tmpDirPath.mkdirs();
-        System.out.println("Create dir: " + tmpDirPath.getAbsolutePath());
-      }
-      MonitorUtil.adjustPermissions(tmpDirPath.getCanonicalPath(), "777");
-    } catch (IOException e) {
-      System.out.println("Can't adjust permission, dir: " + tmpDirPath.getAbsolutePath());
-      LOG.printStackTrace(e);
+  void prepareTmpFileDir() {
+    if (!tmpDirPath.exists()) {
+      tmpDirPath.mkdirs();
+      System.out.println("Create dir: " + tmpDirPath.getAbsolutePath());
+    }
+    // Only the directory itself: it holds the jars the other agents on the host keep open, and
+    // changing their permissions makes needrestart restart the JVMs holding them. The calls fail
+    // for an in-process agent that does not own the directory, which matters only if it can't write.
+    tmpDirPath.setReadable(true, false);
+    tmpDirPath.setWritable(true, false);
+    tmpDirPath.setExecutable(true, false);
+    if (!tmpDirPath.canWrite()) {
+      System.out.println("Can't write to dir: " + tmpDirPath.getAbsolutePath());
     }
   }
 
