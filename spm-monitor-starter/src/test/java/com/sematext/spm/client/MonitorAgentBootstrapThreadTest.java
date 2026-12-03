@@ -41,6 +41,7 @@ public class MonitorAgentBootstrapThreadTest {
   @Before
   public void requirePosix() {
     assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));
+    assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("unix"));
   }
 
   @Test
@@ -50,11 +51,16 @@ public class MonitorAgentBootstrapThreadTest {
     Files.createFile(otherAgentJar);
     Files.setPosixFilePermissions(dir.toPath(), PosixFilePermissions.fromString("rwx------"));
     Files.setPosixFilePermissions(otherAgentJar, PosixFilePermissions.fromString("rw-------"));
+    Object jarCtime = Files.getAttribute(otherAgentJar, "unix:ctime");
+    // unix:ctime has whole-second precision on some JDKs, so wait for the next second to make a
+    // change visible
+    Thread.sleep(1100);
 
     newThread(dir).prepareTmpFileDir();
 
     assertEquals("rwxrwxrwx", permissions(dir.toPath()));
     assertEquals("rw-------", permissions(otherAgentJar));
+    assertEquals(jarCtime, Files.getAttribute(otherAgentJar, "unix:ctime"));
   }
 
   @Test
